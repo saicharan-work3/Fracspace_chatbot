@@ -181,6 +181,8 @@
       { label: '📞 Contact a representative', show: 'contact' },
       { label: 'ℹ️ Know more about Fracspace', message: 'Tell me about Fracspace and how it works.' }
     ],
+    // "Schedule a meeting": a calendar, time slots (no lunch-break slots) and a request the representatives accept.
+    meeting: { enabled: true, webhookUrl: 'https://n8n.tooka.app/webhook/fracspace-meeting', pill: '📅 Schedule a meeting' },
     contact: {
       phone: '+91 9063448273',
       email: 'support@fracspace.com',
@@ -194,7 +196,7 @@
     logoUrl: '',                                    // leave empty to use the built-in Fracspace logo
     // Fraxie's character on the round chat button (bottom right) and the greeting pill ('' = the Fracspace logo).
     // A transparent PNG works best. A Google Drive share link is accepted; an image on your own CDN loads most reliably.
-    launcherImage: 'https://fracspace-updates.s3.ap-south-1.amazonaws.com/appImages/chatbot4.png',
+    launcherImage: 'https://drive.google.com/file/d/1XBGJTl0LsX3zFrQVf8c8jPOl8jg19EWs/view?usp=drive_link',
     // Optional: a character in the middle of the chat instead of the faded logo ('' = the faded logo).
     characterImage: '',
     characterOpacity: 0.95,
@@ -208,7 +210,7 @@
     images: { allowedHosts: ['d1nj26fz89n9xw.cloudfront.net', 'duixj37yn5405.cloudfront.net'], max: 4, slideSeconds: 2.5 },
     // The company intro video. Nothing is downloaded until a visitor clicks "Intro", and it streams.
     //   src: a Google Drive / YouTube / Vimeo / Bunny Stream link, an .mp4 on your CDN (e.g. AWS CloudFront), or an .m3u8 stream. Leave empty to hide the button.
-    introVideo: { src: 'https://duixj37yn5405.cloudfront.net/hls-videos/b550b53d-0d06-4295-b305-cee7472563a7/master.m3u8', poster: '', aspectRatio: '10 / 3', autoplay: true },   // autoplay: true = starts as soon as Intro opens
+    introVideo: { src: 'https://duixj37yn5405.cloudfront.net/hls-videos/b550b53d-0d06-4295-b305-cee7472563a7/master.m3u8', poster: '', aspectRatio: '10 / 3', autoplay: false },   // autoplay: true = starts as soon as Intro opens
     // Lead form: shown in the chat when the visitor shows interest in investing, after a few questions.
     leadForm: {
       enabled: true,
@@ -293,7 +295,6 @@
   .panel { position: fixed; right: 20px; bottom: 96px; z-index: 2147483000; width: clamp(300px, 28vw, 380px); height: clamp(420px, 70vh, 620px);
     border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; color: var(--ink);
 }
-  .panel.is-animating { will-change: transform, opacity; }
   .panel[hidden] { display: none; }
   @media (max-width: 520px) { .panel { left: 10px; right: 10px; width: auto; bottom: 90px; height: calc(100dvh - 104px); border-radius: 24px; } }
   @media (max-height: 520px) { .panel { height: calc(100dvh - 110px); } }
@@ -332,6 +333,96 @@
   .log:hover::-webkit-scrollbar-thumb, .log.scrolling::-webkit-scrollbar-thumb { background: var(--scroll-thumb); }
   .log::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
   .log.tip-space { padding-bottom: 52px; }
+  /* A2UI surfaces (property list, property card) */
+  .msg.has-surface { width: 100%; max-width: 100%; }
+  .a2-surface { margin-top: 8px; }
+  .a2-card { border-radius: 14px; overflow: hidden; }
+  .a2-col { display: flex; flex-direction: column; gap: 8px; }
+  .a2-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .a2-row > .a2-btn { flex: 1 1 0; }
+  .a2-hr { border: 0; border-top: 1px solid var(--edge); margin: 2px 0; }
+  .a2-text { margin: 0; }
+  .a2-h3 { font-size: 16px; font-weight: 700; line-height: 1.3; }
+  .a2-caption { font-size: 12.5px; color: var(--muted); }
+  .a2-label { font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--muted); margin-top: 2px; }
+  .a2-badge { display: inline-block; align-self: flex-start; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .a2-warn { background: #fdefd6; color: #7a4a06; }
+  .a2-neutral { background: rgba(2, 18, 101, .08); color: inherit; }
+  .a2-sold { background: rgba(127, 127, 127, .16); color: inherit; }
+  .on-dark .a2-neutral { background: rgba(255, 255, 255, .14); }
+  .a2-carousel { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 12px; }
+  .a2-carousel::-webkit-scrollbar { display: none; }
+  .a2-carousel figure { margin: 0; flex: 0 0 86%; scroll-snap-align: start; position: relative; }
+  .a2-carousel img { width: 100%; height: 150px; object-fit: cover; border-radius: 12px; display: block; }
+  .a2-carousel figcaption { position: absolute; left: 8px; bottom: 8px; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, .5); color: #fff; }
+  .a2-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin: 0; }
+  .a2-facts dt { font-size: 11.5px; color: var(--muted); }
+  .a2-facts dd { margin: 0; font-size: 13.5px; font-weight: 600; }
+  .a2-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .a2-chip { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--edge); }
+  .a2-btn { font: inherit; font-size: 13.5px; font-weight: 600; padding: 9px 12px; border-radius: 12px; cursor: pointer; border: 1px solid var(--edge);
+    background: transparent; color: inherit; transition: transform .2s cubic-bezier(.3, 1.4, .5, 1), background-color .2s ease, box-shadow .2s ease; }
+  .a2-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(2, 18, 101, .14); }
+  .a2-btn.a2-primary { background: var(--btn); color: var(--btn-ink); border-color: transparent; }
+  .a2-filters { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+  .a2-filter { font: inherit; font-size: 12px; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--edge); background: transparent; color: inherit; cursor: pointer; }
+  .a2-filter.on { background: var(--btn); color: var(--btn-ink); border-color: transparent; }
+  .a2-rows { display: flex; flex-direction: column; }
+  .a2-rows[hidden] { display: none; }
+  .a2-prow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 2px; border: 0; border-bottom: 1px solid var(--edge); background: transparent;
+    color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 8px; transition: background-color .2s ease, transform .2s ease; }
+  .a2-prow:hover { background: rgba(2, 18, 101, .05); transform: translateX(2px); }
+  .a2-prow.is-sold { opacity: .6; }
+  .a2-thumb { flex: none; width: 46px; height: 46px; border-radius: 10px; overflow: hidden; background: rgba(2, 18, 101, .08); }
+  .a2-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .a2-pmid { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .a2-pname { font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+  .a2-ploc { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .a2-pright { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+  .a2-pprice { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .a2-chev { color: var(--muted); font-size: 18px; }
+  .a2-more { width: 100%; margin-top: 8px; }
+  .a2-more[hidden] { display: none; }
+  .a2-soldtoggle { width: 100%; margin-top: 8px; padding: 8px 2px; border: 0; border-top: 1px solid var(--edge); background: transparent; color: var(--muted);
+    font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+  .a2-soldtoggle::after { content: ' ▾'; }
+  .a2-soldtoggle.open::after { content: ' ▴'; }
+  /* Meeting calendar */
+  .meet .mt-sub { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+  .mt-cal { border: 1px solid var(--edge); border-radius: 14px; padding: 10px; background: rgba(2, 18, 101, .03); }
+  .mt-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .mt-month { font-weight: 700; font-size: 14px; }
+  .mt-nav { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--edge); background: transparent; color: inherit; font-size: 18px; line-height: 1; cursor: pointer;
+    transition: background-color .2s ease, transform .2s ease; }
+  .mt-nav:not(:disabled):hover { background: var(--btn); color: var(--btn-ink); transform: scale(1.06); }
+  .mt-nav:disabled { opacity: .3; cursor: default; }
+  .mt-week, .mt-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
+  .mt-week span { font-size: 10.5px; font-weight: 700; color: var(--muted); padding: 2px 0; }
+  .mt-grid.mt-in { animation: mt-in .35s ease; }
+  @keyframes mt-in { from { opacity: 0; transform: translateY(6px); } }
+  .mt-day { aspect-ratio: 1; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; position: relative;
+    transition: background-color .2s ease, color .2s ease, transform .2s cubic-bezier(.3, 1.4, .5, 1); }
+  .mt-day:disabled { opacity: .28; cursor: default; }
+  .mt-day.open { font-weight: 700; background: rgba(2, 18, 101, .07); }
+  .on-dark .mt-day.open { background: rgba(255, 255, 255, .12); }
+  .mt-day.open:hover { transform: scale(1.1); background: rgba(2, 18, 101, .16); }
+  .mt-day.today::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; transform: translateX(-50%); }
+  .mt-day.on { background: var(--btn) !important; color: var(--btn-ink); transform: scale(1.05); box-shadow: 0 6px 14px rgba(2, 18, 101, .3); }
+  .mt-loading { grid-column: 1 / -1; margin: 10px 0; font-size: 13px; color: var(--muted); }
+  .mt-slots { margin-top: 10px; animation: mt-in .35s ease; }
+  .mt-slots[hidden] { display: none; }
+  .mt-dayname { margin: 0 0 4px; font-weight: 700; font-size: 14px; }
+  .mt-group { margin: 6px 0 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .03em; color: var(--muted); }
+  .mt-times { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .mt-time { padding: 8px 4px; border-radius: 10px; border: 1px solid var(--edge); background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    animation: quick-in .4s cubic-bezier(.3, 1.4, .5, 1) both; transition: transform .2s cubic-bezier(.3, 1.4, .5, 1), background-color .2s ease, color .2s ease, box-shadow .2s ease; }
+  .mt-time:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(2, 18, 101, .16); }
+  .mt-time.on { background: var(--btn); color: var(--btn-ink); border-color: transparent; }
+  .mt-note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+  .meet .mt-form { display: grid; gap: 8px; margin-top: 10px; animation: mt-in .35s ease; }
+  .meet .mt-form[hidden] { display: none; }
+  .meet .mt-picked { margin: 0; font-weight: 700; font-size: 13.5px; }
+  .meet-pill { margin-top: -2px; }
   .quick { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 2px 0 4px; }
   .quick button { font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; padding: 9px 15px; border-radius: 999px; text-align: left;
     color: var(--ink); background: var(--bot-bg, rgba(255, 255, 255, .94)); border: 1px solid var(--edge); box-shadow: 0 4px 14px rgba(2, 18, 101, .1);
@@ -448,26 +539,12 @@
   .video-close:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
   /* Lead form card inside the chat */
   .msg.lead { max-width: 100%; width: 100%; }
-  .lead strong { display: block; font-size: 15px; margin-bottom: 2px; }
+  .lead > strong { display: block; font-size: 15px; margin-bottom: 2px; }
+  .lead .err strong { font-weight: 700; }
   .lead p { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
   .lead form { display: grid; gap: 8px; }
   .lead input[type=text], .lead input[type=tel], .lead input[type=email] { height: 40px; border-radius: 12px; padding: 0 12px; font: inherit; font-size: 14px; width: 100%;
     color: var(--ink); background: var(--tint-strong); border: 1px solid var(--edge); }
-  .lead .phone-row, .lead .otp-row { display: flex; gap: 6px; align-items: center; }
-  .lead .phone-row[hidden], .lead .otp-row[hidden], .lead .otp-status[hidden] { display: none; }
-  .lead .phone-box { flex: 1; min-width: 0; height: 40px; display: flex; align-items: center; border-radius: 12px;
-    background: var(--tint-strong); border: 1px solid var(--edge); overflow: hidden; }
-  .lead .phone-box:focus-within { outline: 2px solid var(--btn); outline-offset: 1px; }
-  .lead .phone-box .cc { flex: none; padding: 0 8px 0 12px; font-size: 14px; font-weight: 600; color: var(--ink);
-    border-right: 1px solid var(--edge); user-select: none; line-height: 22px; }
-  .lead .phone-box input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; border-radius: 0;
-    padding: 0 10px 0 8px; outline: none; }
-  .lead .otp-row input { flex: 1; min-width: 0; }
-  .lead .otp-btn { width: auto; height: 40px; padding: 0 12px; border-radius: 12px; font: inherit; font-size: 13px; font-weight: 600;
-    white-space: nowrap; flex: none; background: var(--btn); color: var(--btn-ink); }
-  .lead .otp-btn[hidden] { display: none; }
-  .lead .otp-status { margin: -2px 0 0; font-size: 12px; color: var(--muted); }
-  .lead .otp-status.verified { color: #19c3a3; font-weight: 600; }
   .lead input::placeholder { color: var(--muted); }
   .lead label.consent { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: var(--muted); line-height: 1.35; }
   .lead label.consent input { flex: none; width: 16px; height: 16px; min-width: 16px; padding: 0; margin: 1px 0 0; border-radius: 4px; accent-color: var(--btn); }
@@ -478,21 +555,6 @@
   .lead .row .later { background: transparent; color: var(--ink); border: 1px solid var(--edge); }
   .lead .err { color: #e5484d; font-size: 12px; min-height: 0; margin: 0; }
   .on-dark .lead .err { color: #ffb4b4; }
-  .msg-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; margin: -2px 0 2px; }
-  .contact-btn { font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-    padding: 7px 14px; border-radius: 999px; color: var(--ink); background: var(--bot-bg, rgba(255, 255, 255, .94));
-    border: 1px solid var(--edge); -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%);
-    animation: contact-glow 2.6s ease-in-out infinite;
-    transition: transform .25s cubic-bezier(.3, 1.4, .5, 1), background-color .25s ease, color .25s ease, border-color .25s ease, box-shadow .25s ease; }
-  .on-light .contact-btn { --bot-bg: rgba(255, 255, 255, .94); color: #0b1440; }
-  .on-dark .contact-btn { --bot-bg: rgba(8, 24, 104, .92); color: #fff; }
-  .contact-btn:hover, .contact-btn:focus-visible { animation: none; transform: translateY(-2px) scale(1.02); background: var(--btn); color: var(--btn-ink); border-color: transparent;
-    box-shadow: 0 10px 24px var(--shadow); }
-  .contact-btn:active { transform: translateY(0) scale(.96); }
-  @keyframes contact-glow {
-    0%, 100% { box-shadow: 0 4px 14px var(--shadow), 0 0 0 0 rgba(255, 255, 255, 0); }
-    50% { box-shadow: 0 6px 18px var(--shadow), 0 0 12px 2px rgba(255, 255, 255, .42); }
-  }
   .note { margin: 8px 4px 0; font-size: 11px; line-height: 1.35; text-align: center; color: var(--muted); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   @media (prefers-reduced-motion: reduce) { .respect-motion * { transition-duration: .01s !important; animation: none !important; } }
@@ -594,7 +656,6 @@
     var userCount = chatLog.filter(function (m) { return m.role === 'user'; }).length;
     var interestSeen = store.get('sessionStorage', 'fs-chat-interest') === '1';
     var leadState = store.get('sessionStorage', 'fs-chat-lead') || 'none';       // none | shown | done | later
-    var leadSubmitted = false;
     function remember(role, text) {
       if (!text) return;
       chatLog.push({ role: role, text: plainOf(text).slice(0, 2000) }); chatLog = chatLog.slice(-60);
@@ -638,9 +699,8 @@
         return (t === 'dark' ? darkColour : lightColour) + ' ' + ((i + .5) / n * 100).toFixed(2) + '%';
       }).join(', ') + ')';
     }
-    var SLICES = 12;
+    var SLICES = 36;
     function behind() {
-      if (animating) return;
       setLook(launcher, majorityDark(slices(launcher.getBoundingClientRect(), 3)));
       if (panel.hidden) return;
       var box = panel.getBoundingClientRect(), list = slices(box, SLICES);
@@ -664,15 +724,16 @@
       // The logo: white over navy, navy over white, split exactly at the section edge.
       var wm = q('.watermark');
       if (wm.hidden) return;
-      wm.style.backgroundImage = gradient(slices(wm.getBoundingClientRect(), 8), '#ffffff', '#021265');
+      wm.style.backgroundImage = gradient(slices(wm.getBoundingClientRect(), 20), '#ffffff', '#021265');
     }
     var queued = false;
-    function queueTheme() { if (!queued && !animating) { queued = true; requestAnimationFrame(function () { queued = false; behind(); }); } }
+    function queueTheme() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; behind(); }); } }
     window.addEventListener('scroll', queueTheme, { passive: true });
     log.addEventListener('scroll', queueTheme, { passive: true });
     var scrollFade = null;   // show the slim scrollbar briefly while scrolling (touch screens have no hover)
     log.addEventListener('scroll', function () { log.classList.add('scrolling'); clearTimeout(scrollFade); scrollFade = setTimeout(function () { log.classList.remove('scrolling'); }, 900); }, { passive: true });
     window.addEventListener('resize', queueTheme);
+    setInterval(queueTheme, 1500);
     queueTheme();
 
     // ---------- the greeting pill: grows out of the logo, then folds back by itself ----------
@@ -864,17 +925,14 @@
           remember('assistant', text);
           if (data && data.leadInterest) { interestSeen = true; store.set('sessionStorage', 'fs-chat-interest', '1'); }
           var shown = (data && data.audio) ? speak(data.audio, dots, text) : typeOut(dots, text);
-          return Promise.resolve(shown).then(function () { addContactBtn(dots); maybeShowLead(); });
+          return Promise.resolve(shown).then(function () { if (data && data.ui) showSurface(data.ui, dots); }).then(maybeShowLead);
         })
         .catch(function (e) {
           dots.removeAttribute('aria-label');
           if (e && e.rate) {                                  // too many messages: Fraxie's own message, then a short pause
             renderRich(dots, e.rate.reply || "You're sending messages a little fast. Please wait a moment and try again.");
             pauseFor(Math.min(Number(e.rate.retryAfter) || 10, 30));
-          } else {
-            dots.textContent = 'Sorry, something went wrong. Please try again in a moment.';
-            addContactBtn(dots);
-          }
+          } else dots.textContent = 'Sorry, something went wrong. Please try again in a moment.';
         })
         .finally(function () { setBusy(false); if (cooling) { input.disabled = sendBtn.disabled = micBtn.disabled = true; } else if (!speaking) input.focus(); });
     }
@@ -965,148 +1023,41 @@
       leadState = 'shown'; store.set('sessionStorage', 'fs-chat-lead', 'shown');
       setTimeout(showLeadForm, reduceMotion ? 0 : 600);
     }
-    function addContactBtn(p) {
-      var lf = CONFIG.leadForm || {};
-      if (!lf.enabled || !lf.webhookUrl || leadSubmitted || !p || (p.nextElementSibling && p.nextElementSibling.classList.contains('msg-actions'))) return;
-      var wrap = document.createElement('div'); wrap.className = 'msg-actions';
-      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'contact-btn';
-      btn.textContent = '📞 Contact us';
-      btn.addEventListener('click', function () {
-        if (busy || leadSubmitted) return;
-        var existing = log.querySelector('.lead'); if (existing) existing.remove();
-        leadState = 'shown'; store.set('sessionStorage', 'fs-chat-lead', 'shown');
-        showLeadForm();
-      });
-      wrap.appendChild(btn); p.insertAdjacentElement('afterend', wrap);
-      log.scrollTop = log.scrollHeight; queueTheme();
-    }
-    function showLeadForm() {
+    function showLeadForm(interest) {
       var lf = CONFIG.leadForm;
+      var old = log.querySelector('.lead:not(.booking)'); if (old && interest) old.remove();
       var card = bubble('bot'); card.classList.add('lead');
       card.innerHTML = '<strong></strong><p></p>' +
         '<form novalidate>' +
         '<input type="text" name="name" autocomplete="name" placeholder="Your name" aria-label="Your name" maxlength="80" required>' +
-        '<div class="phone-box">' +
-          '<span class="cc" aria-hidden="true">+91</span>' +
-          '<input type="tel" name="phone" autocomplete="tel-national" inputmode="numeric" placeholder="10-digit number" aria-label="Phone number (+91)" maxlength="10" required>' +
-        '</div>' +
-        '<div class="otp-row" hidden>' +
-          '<input type="text" name="otp" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter OTP" aria-label="Enter OTP" maxlength="6">' +
-          '<button type="button" class="otp-btn verify-otp">Verify OTP</button>' +
-        '</div>' +
-        '<p class="otp-status" hidden></p>' +
+        '<input type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="Phone number" aria-label="Phone number" maxlength="25" required>' +
         '<input type="email" name="email" autocomplete="email" placeholder="Email" aria-label="Email" maxlength="120" required>' +
         '<input type="text" name="interest" placeholder="What interests you? (optional)" aria-label="What interests you (optional)" maxlength="300">' +
         '<label class="consent"><input type="checkbox" name="consent"> <span>I agree that Fracspace may contact me about this enquiry.</span></label>' +
         '<p class="err" role="alert"></p>' +
         '<div class="row"><button type="button" class="later">Not now</button><button type="submit" class="go">Send</button></div>' +
         '</form>';
+      if (interest) { var fi = card.querySelector('input[name="interest"]'); if (fi) fi.value = String(interest).slice(0, 300); }
       card.querySelector('strong').textContent = lf.title;
       card.querySelector('p').textContent = lf.text;
       var f = card.querySelector('form'), err = card.querySelector('.err'), go = card.querySelector('.go');
-      var phoneInput = f.elements['phone'], otpInput = f.elements['otp'];
-      var verifyOtpBtn = card.querySelector('.verify-otp');
-      var otpRow = card.querySelector('.otp-row'), otpStatus = card.querySelector('.otp-status');
-      var phoneVerified = false, otpSentFor = '';
-      var OTP_HEADERS = { 'Content-Type': 'application/json', 'x-api-key': 'Fracspace@2024' };
       log.scrollTop = log.scrollHeight; queueTheme();
-      phoneInput.addEventListener('input', function () {
-        this.value = this.value.replace(/\D/g, '').slice(0, 10);
-        if (this.value !== otpSentFor && !phoneVerified) {
-          otpSentFor = '';
-          otpInput.value = '';
-          otpRow.hidden = true;
-          otpStatus.hidden = true; otpStatus.classList.remove('verified');
-        }
-      });
-      otpInput.addEventListener('input', function () {
-        this.value = this.value.replace(/\D/g, '').slice(0, 6);
-      });
-      verifyOtpBtn.addEventListener('click', function () {
-        var digits = phoneInput.value.replace(/\D/g, ''), otpVal = otpInput.value.trim();
-        if (digits.length !== 10) { err.textContent = 'Please enter a valid 10-digit phone number.'; phoneInput.focus(); return; }
-        if (otpVal.length < 4) { err.textContent = 'Please enter the OTP.'; otpInput.focus(); return; }
-        err.textContent = '';
-        verifyOtpBtn.disabled = true; verifyOtpBtn.textContent = 'Verifying…';
-        fetch('https://apitest.fracspace.com/api/users/verifyOTPForMobileVerification', {
-          method: 'POST', headers: OTP_HEADERS,
-          body: JSON.stringify({ phoneNumber: '+91' + digits, otp: otpVal, smsCountry: true })
-        })
-          .then(function (r) {
-            return r.json().catch(function () { return {}; }).then(function (d) {
-              if (!r.ok || d.success !== true && (d.success === false || d.ok === false || d.status === false)) {
-                throw new Error(d.message || d.error || 'Invalid OTP. Please try again.');
-              }
-              return d;
-            });
-          })
-          .then(function (d) {
-            phoneVerified = true;
-            phoneInput.readOnly = true;
-            otpRow.hidden = true;
-            otpStatus.hidden = false; otpStatus.classList.add('verified');
-            otpStatus.textContent = '✓ ' + ((d && d.message) || 'OTP verified successfully');
-            log.scrollTop = log.scrollHeight;
-            if (f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit', { cancelable: true }));
-          })
-          .catch(function (x) {
-            verifyOtpBtn.disabled = false; verifyOtpBtn.textContent = 'Verify OTP';
-            err.textContent = (x && x.message) ? x.message : 'Invalid OTP. Please try again.';
-          });
-      });
       card.querySelector('.later').addEventListener('click', function () {
         leadState = 'later'; store.set('sessionStorage', 'fs-chat-lead', 'later'); card.remove(); input.focus();
       });
       f.addEventListener('submit', function (e) {
         e.preventDefault();
-        var el = f.elements;
-        var digits = el['phone'].value.replace(/\D/g, '');
-        var v = { name: el['name'].value.trim(), phone: '+91' + digits, email: el['email'].value.trim(), interest: el['interest'].value.trim(), consent: el['consent'].checked };
-        err.textContent = v.name.length < 2 ? 'Please enter your name.' : digits.length !== 10 ? 'Please enter a valid 10-digit phone number.' :
+        var el = f.elements; var v = { name: el['name'].value.trim(), phone: el['phone'].value.trim(), email: el['email'].value.trim(), interest: el['interest'].value.trim(), consent: el['consent'].checked };
+        var digits = v.phone.replace(/[^\d]/g, '');
+        err.textContent = v.name.length < 2 ? 'Please enter your name.' : (digits.length < 10 || digits.length > 15) ? 'Please enter a valid phone number.' :
           !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email) ? 'Please enter a valid email address.' : !v.consent ? 'Please tick the box so our team can contact you.' : '';
         if (err.textContent) return;
-        if (!phoneVerified) {
-          if (otpSentFor !== digits) {
-            go.disabled = true; go.textContent = 'Sending OTP…';
-            fetch('https://apitest.fracspace.com/api/users/sendOTPForMobileVerification', {
-              method: 'POST', headers: OTP_HEADERS,
-              body: JSON.stringify({ phoneNumber: '+91' + digits, smsCountry: true })
-            })
-              .then(function (r) {
-                return r.json().catch(function () { return {}; }).then(function (d) {
-                  if (!r.ok || d.success === false || d.ok === false || d.status === false) {
-                    throw new Error(d.message || d.error || 'Could not send OTP.');
-                  }
-                  return d;
-                });
-              })
-              .then(function () {
-                otpSentFor = digits;
-                otpRow.hidden = false;
-                otpStatus.hidden = false; otpStatus.classList.remove('verified');
-                otpStatus.textContent = 'OTP sent to mobile number (+91 ' + digits + ')';
-                go.disabled = false; go.textContent = 'Send';
-                log.scrollTop = log.scrollHeight;
-                otpInput.focus();
-              })
-              .catch(function (x) {
-                go.disabled = false; go.textContent = 'Send';
-                err.textContent = (x && x.message) ? x.message : 'Could not send OTP. Please try again.';
-              });
-            return;
-          }
-          err.textContent = 'Please enter and verify the OTP sent to your mobile number.';
-          otpInput.focus();
-          return;
-        }
         go.disabled = true; go.textContent = 'Sending…';
         v.transcript = chatLog; v.sessionId = sessionId; v.page = location.href;
         fetch(lf.webhookUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) })
           .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok || !d.ok) throw new Error(d.error || 'HTTP ' + r.status); return d; }); })
           .then(function () {
-            leadSubmitted = true;
             leadState = 'done'; store.set('sessionStorage', 'fs-chat-lead', 'done');
-            Array.prototype.forEach.call(log.querySelectorAll('.msg-actions'), function (el) { el.remove(); });
             card.remove(); var t = typingDots(); setTimeout(function () { typeOut(t, lf.thanks); }, reduceMotion ? 0 : 400);
           })
           .catch(function (x) { go.disabled = false; go.textContent = 'Send'; err.textContent = (x && x.message && !/^HTTP/.test(x.message)) ? x.message : 'Sorry, that did not go through. Please try again.'; });
@@ -1136,6 +1087,240 @@
     }
     micBtn.addEventListener('click', function () { hideMicTip(true); }, true);
 
+    // ---------- A2UI v1.0: cards and lists sent by Fraxie (Fraxie component catalog) ----------
+    // Renders only the components below; anything unknown is skipped. Images only from the allowed hosts.
+    var A2UI_CATALOG = 'https://fracspace.com/a2ui/fraxie-catalog/v1';
+    function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+    function pointer(model, path) {
+      if (typeof path !== 'string' || path.charAt(0) !== '/') return undefined;
+      return path.split('/').slice(1).reduce(function (o, k) { return o == null ? undefined : o[k.replace(/~1/g, '/').replace(/~0/g, '~')]; }, model);
+    }
+    function val(v, model) { return v && typeof v === 'object' && !Array.isArray(v) && typeof v.path === 'string' ? pointer(model, v.path) : v; }
+    function a2Image(url, alt) { if (!imageOk(url)) return null; var im = el('img'); im.src = url; im.alt = alt || ''; im.loading = 'lazy'; im.decoding = 'async'; return im; }
+    function surfaceAction(action) {
+      if (!action || typeof action.name !== 'string') return;
+      var ctxv = action.context || {};
+      if (action.name === 'open_lead_form') { showLeadForm(ctxv.property ? 'Interested in ' + ctxv.property : ''); log.scrollTop = log.scrollHeight; return; }
+      if (action.name === 'open_url') { if (/^https:\/\//.test(ctxv.url || '')) window.open(ctxv.url, '_blank', 'noopener'); return; }
+      if (busy) return;
+      setBusy(true); var dots = typingDots();
+      fetch(CONFIG.webhookUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ version: 'v1.0', action: { name: action.name, context: ctxv }, sessionId: sessionId }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { status: r.status, d: d || {} }; }); })
+        .then(function (res) {
+          if (res.status === 429) { renderRich(dots, res.d.reply || "You're going a little fast. Please wait a moment."); return; }
+          if (!res.d.ui) { dots.textContent = res.d.reply || 'Sorry, that isn\'t available right now.'; return; }
+          dots.removeAttribute('aria-label'); dots.textContent = ''; if (res.d.reply) renderRich(dots, res.d.reply);
+          showSurface(res.d.ui, dots);
+        })
+        .catch(function () { dots.textContent = 'Sorry, something went wrong. Please try again in a moment.'; })
+        .finally(function () { setBusy(false); });
+    }
+    var A2 = {
+      Card: function (c, r) { var d = el('div', 'a2-card'); r.child(d, c.child); return d; },
+      Column: function (c, r) { var d = el('div', 'a2-col'); r.children(d, c.children); return d; },
+      Row: function (c, r) { var d = el('div', 'a2-row'); r.children(d, c.children); return d; },
+      Divider: function () { return el('hr', 'a2-hr'); },
+      Text: function (c, r) { var v = String(r.val(c.text) || ''); if (!v) return null; var d = el('p', 'a2-text a2-' + (c.variant || 'body')); inline(d, v); return d; },
+      Badge: function (c, r) { var v = String(r.val(c.text) || ''); return v ? el('span', 'a2-badge a2-' + (c.tone || 'neutral'), v) : null; },
+      Image: function (c, r) { return a2Image(r.val(c.url), r.val(c.alt)); },
+      Carousel: function (c, r) {
+        var list = (r.val(c.images) || []).filter(function (x) { return x && imageOk(x.url || x); }).slice(0, 8);
+        if (!list.length) return null;
+        var d = el('div', 'a2-carousel');
+        list.forEach(function (x) { var f = el('figure'); f.appendChild(a2Image(x.url || x, x.caption || '')); if (x.caption) f.appendChild(el('figcaption', '', x.caption)); d.appendChild(f); });
+        return d;
+      },
+      Facts: function (c, r) {
+        var rows = (r.val(c.rows) || []).filter(function (x) { return x && x.label && x.value; });
+        if (!rows.length) return null;
+        var d = el('dl', 'a2-facts');
+        rows.forEach(function (x) { var w = el('div'); w.appendChild(el('dt', '', x.label)); w.appendChild(el('dd', '', x.value)); d.appendChild(w); });
+        return d;
+      },
+      Chips: function (c, r) {
+        var items = (r.val(c.items) || []).filter(Boolean).slice(0, 12); if (!items.length) return null;
+        var d = el('div', 'a2-chips'); items.forEach(function (x) { d.appendChild(el('span', 'a2-chip', String(x))); }); return d;
+      },
+      Button: function (c, r) {
+        var b = el('button', 'a2-btn' + (c.variant === 'primary' ? ' a2-primary' : ''), String(r.val(c.label) || '')); b.type = 'button';
+        b.addEventListener('click', function () { surfaceAction(c.action); });
+        return b;
+      },
+      PropertyList: function (c, r) {
+        var items = (r.val(c.items) || []).filter(function (x) { return x && x.name; });
+        if (!items.length) return null;
+        var open = items.filter(function (x) { return !x.sold; }), sold = items.filter(function (x) { return x.sold; });
+        var first = Math.max(3, Number(c.initialCount) || 5), filter = 'all', expanded = false;
+        var d = el('div', 'a2-plist'), chips = el('div', 'a2-filters'), list = el('div', 'a2-rows'), more = el('button', 'a2-btn a2-more'), soldBox = el('div', 'a2-soldbox');
+        more.type = 'button';
+        var inRegion = function (x) { return filter === 'all' || x.region === filter; };
+        var row = function (x) {
+          var b = el('button', 'a2-prow' + (x.sold ? ' is-sold' : '')); b.type = 'button';
+          var th = el('span', 'a2-thumb'); var im = a2Image(x.image, ''); if (im) th.appendChild(im); b.appendChild(th);
+          var mid = el('span', 'a2-pmid'); mid.appendChild(el('span', 'a2-pname', x.name)); mid.appendChild(el('span', 'a2-ploc', x.location || '')); b.appendChild(mid);
+          var right = el('span', 'a2-pright'); right.appendChild(el('span', 'a2-pprice', x.price || ''));
+          if (x.sold) right.appendChild(el('span', 'a2-badge a2-sold', 'Sold out'));
+          else if (x.left > 0 && x.left <= 5) right.appendChild(el('span', 'a2-badge a2-warn', 'Only ' + x.left + ' left'));
+          else if (x.left > 0) right.appendChild(el('span', 'a2-badge a2-neutral', x.left + (x.total ? ' of ' + x.total : '') + ' left'));
+          b.appendChild(right); b.appendChild(el('span', 'a2-chev', '›'));
+          b.setAttribute('aria-label', x.name + (x.sold ? ', sold out' : '') + (x.price ? ', ' + x.price : ''));
+          b.addEventListener('click', function () { surfaceAction({ name: 'show_property', context: { id: x.id } }); });
+          return b;
+        };
+        var draw = function () {
+          list.innerHTML = '';
+          var shown = open.filter(inRegion), cut = expanded ? shown.length : Math.min(shown.length, first);
+          shown.slice(0, cut).forEach(function (x) { list.appendChild(row(x)); });
+          if (!shown.length) list.appendChild(el('p', 'a2-text a2-caption', 'No properties open in this region right now.'));
+          more.hidden = shown.length <= cut; more.textContent = 'Show all ' + shown.length + ' properties';
+          soldBox.innerHTML = '';
+          var s2 = sold.filter(inRegion);
+          if (c.showSoldOut && s2.length) {
+            var t = el('button', 'a2-soldtoggle', 'Sold out (' + s2.length + ')'); t.type = 'button'; t.setAttribute('aria-expanded', 'false');
+            var inner = el('div', 'a2-rows'); inner.hidden = true; s2.forEach(function (x) { inner.appendChild(row(x)); });
+            t.addEventListener('click', function () { inner.hidden = !inner.hidden; t.setAttribute('aria-expanded', String(!inner.hidden)); t.classList.toggle('open', !inner.hidden); });
+            soldBox.appendChild(t); soldBox.appendChild(inner);
+          }
+        };
+        var regions = ['India', 'Abroad'].filter(function (g) { return items.some(function (x) { return x.region === g; }); });
+        if (regions.length > 1) [['all', 'All']].concat(regions.map(function (g) { return [g, g]; })).forEach(function (f) {
+          var n = open.filter(function (x) { return f[0] === 'all' || x.region === f[0]; }).length;
+          var b = el('button', 'a2-filter' + (f[0] === 'all' ? ' on' : ''), f[1] + ' ' + n); b.type = 'button';
+          b.addEventListener('click', function () { filter = f[0]; expanded = false; Array.prototype.forEach.call(chips.children, function (x) { x.classList.toggle('on', x === b); }); draw(); });
+          chips.appendChild(b);
+        });
+        more.addEventListener('click', function () { expanded = true; draw(); });
+        if (chips.children.length) d.appendChild(chips);
+        d.appendChild(list); d.appendChild(more); d.appendChild(soldBox); draw();
+        return d;
+      }
+    };
+    function renderSurface(msg) {
+      var cs = msg && msg.createSurface;
+      if (!cs || !Array.isArray(cs.components)) return null;
+      var byId = {}; cs.components.forEach(function (c) { if (c && typeof c.id === 'string') byId[c.id] = c; });
+      var model = cs.dataModel || {}, depth = 0;
+      var r = {
+        val: function (v) { return val(v, model); },
+        build: function (id) {
+          var c = byId[id]; if (!c || depth > 20) return null;
+          var fn = Object.prototype.hasOwnProperty.call(A2, c.component) ? A2[c.component] : null; if (!fn) return null;
+          depth++; try { return fn(c, r); } catch (e) { return null; } finally { depth--; }
+        },
+        child: function (parent, id) { var n = r.build(id); if (n) parent.appendChild(n); },
+        children: function (parent, ids) { (Array.isArray(ids) ? ids : []).forEach(function (id) { r.child(parent, id); }); }
+      };
+      var root = r.build('root'); if (!root) return null;
+      var wrap = el('div', 'a2-surface'); wrap.setAttribute('data-surface', String(cs.surfaceId || '')); wrap.appendChild(root);
+      return wrap;
+    }
+    function showSurface(ui, intoBubble) {
+      var msgs = Array.isArray(ui) ? ui : [ui];
+      msgs.forEach(function (m) {
+        if (!m || (m.version !== 'v1.0' && m.version !== '1.0')) return;
+        var node = renderSurface(m); if (!node) return;
+        if (intoBubble) { intoBubble.classList.add('has-surface'); intoBubble.appendChild(node); }
+        else { var b = bubble('bot'); b.classList.add('has-surface'); b.appendChild(node); }
+      });
+      log.scrollTop = log.scrollHeight; queueTheme();
+    }
+
+    // ---------- schedule a meeting ----------
+    function showMeetingPill() {
+      var mt = CONFIG.meeting || {}; if (!mt.enabled || !mt.webhookUrl) return;
+      var box = el('div', 'quick meet-pill'), b = el('button', '', mt.pill || '📅 Schedule a meeting'); b.type = 'button';
+      b.addEventListener('click', function () { if (busy) return; box.remove(); say((mt.pill || 'Schedule a meeting').replace(/^\S+\s/, ''), 'user'); openMeeting(); });
+      box.appendChild(b); log.appendChild(box); log.scrollTop = log.scrollHeight;
+    }
+    function openMeeting() {
+      var mt = CONFIG.meeting || {};
+      var old = log.querySelector('.meet'); if (old) old.remove();
+      var card = bubble('bot'); card.classList.add('lead', 'meet');
+      card.innerHTML = '<strong>Schedule a meeting 📅</strong><p class="mt-sub">Pick a day, then a time that suits you (India time).</p>' +
+        '<div class="mt-cal" aria-live="polite"><div class="mt-head"><button type="button" class="mt-nav prev" aria-label="Previous month">‹</button><span class="mt-month"></span><button type="button" class="mt-nav next" aria-label="Next month">›</button></div>' +
+        '<div class="mt-week"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div><div class="mt-grid" role="grid"></div></div>' +
+        '<div class="mt-slots" hidden></div>' +
+        '<form class="mt-form" novalidate hidden><p class="mt-picked"></p>' +
+        '<input type="text" name="name" autocomplete="name" placeholder="Your name" aria-label="Your name" maxlength="80">' +
+        '<input type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="Phone number" aria-label="Phone number" maxlength="25">' +
+        '<input type="email" name="email" autocomplete="email" placeholder="Email (for the Meet link)" aria-label="Email" maxlength="120">' +
+        '<input type="text" name="note" placeholder="What would you like to discuss? (optional)" aria-label="Note (optional)" maxlength="500">' +
+        '<label class="consent"><input type="checkbox" name="consent"> <span>I agree that Fracspace may contact me about this meeting.</span></label>' +
+        '<p class="err" role="alert"></p><div class="row"><button type="button" class="later">Cancel</button><button type="submit" class="go">Request meeting</button></div></form>';
+      var q2 = function (x) { return card.querySelector(x); };
+      var grid = q2('.mt-grid'), monthEl = q2('.mt-month'), slotsBox = q2('.mt-slots'), f = q2('.mt-form'), err = q2('.err'), go = q2('.go');
+      var days = {}, months = [], mi = 0, selDate = '', selTime = '', lunch = '';
+      var post = function (body) { return fetch(mt.webhookUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json().catch(function () { return {}; }); }); };
+      var today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+      function drawMonth() {
+        var ym = months[mi], y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1;
+        monthEl.textContent = new Date(Date.UTC(y, m, 1)).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+        q2('.prev').disabled = mi === 0; q2('.next').disabled = mi === months.length - 1;
+        grid.innerHTML = ''; grid.classList.remove('mt-in'); void grid.offsetWidth; grid.classList.add('mt-in');
+        var lead = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7, n = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+        for (var k = 0; k < lead; k++) grid.appendChild(el('span', 'mt-blank'));
+        for (var d = 1; d <= n; d++) {
+          var iso = ym + '-' + String(d).padStart(2, '0'), b = el('button', 'mt-day', String(d)); b.type = 'button';
+          if (iso === today) b.classList.add('today');
+          if (iso === selDate) b.classList.add('on');
+          if (!days[iso]) { b.disabled = true; } else {
+            b.classList.add('open'); b.setAttribute('aria-label', days[iso].label + ', ' + days[iso].slots.length + ' times free');
+            (function (iso, b) { b.addEventListener('click', function () { pickDay(iso); }); })(iso, b);
+          }
+          grid.appendChild(b);
+        }
+      }
+      function pickDay(iso) {
+        selDate = iso; selTime = ''; f.hidden = true; drawMonth();
+        var day = days[iso], morning = day.slots.filter(function (x) { return x.time < '12:30'; }), after = day.slots.filter(function (x) { return x.time >= '12:30'; });
+        slotsBox.innerHTML = ''; slotsBox.hidden = false;
+        slotsBox.appendChild(el('p', 'mt-dayname', day.label));
+        [['Morning', morning], ['Afternoon', after]].forEach(function (g) {
+          if (!g[1].length) return;
+          slotsBox.appendChild(el('p', 'mt-group', g[0]));
+          var row = el('div', 'mt-times');
+          g[1].forEach(function (x, i) {
+            var b = el('button', 'mt-time', x.label); b.type = 'button'; b.style.animationDelay = (i * 35) + 'ms';
+            b.addEventListener('click', function () {
+              selTime = x.time; Array.prototype.forEach.call(slotsBox.querySelectorAll('.mt-time'), function (y) { y.classList.toggle('on', y === b); });
+              q2('.mt-picked').textContent = '🗓️ ' + day.label + ' at ' + x.label + ' (IST)'; f.hidden = false; err.textContent = '';
+              log.scrollTop = log.scrollHeight; setTimeout(function () { try { f.elements['name'].focus(); } catch (e) {} }, 60);
+            });
+            row.appendChild(b);
+          });
+          slotsBox.appendChild(row);
+        });
+        if (lunch) slotsBox.appendChild(el('p', 'mt-note', '🍽️ Lunch break ' + lunch + ': no meetings'));
+        log.scrollTop = log.scrollHeight;
+      }
+      q2('.prev').addEventListener('click', function () { if (mi > 0) { mi--; drawMonth(); } });
+      q2('.next').addEventListener('click', function () { if (mi < months.length - 1) { mi++; drawMonth(); } });
+      q2('.later').addEventListener('click', function () { card.remove(); input.focus(); });
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var el2 = f.elements, v = { name: el2['name'].value.trim(), phone: el2['phone'].value.trim(), email: el2['email'].value.trim(), note: el2['note'].value.trim(), consent: el2['consent'].checked };
+        var dg = v.phone.replace(/[^\d]/g, '');
+        err.textContent = !selTime ? 'Please choose a time.' : v.name.length < 2 ? 'Please enter your name.' : (dg.length < 10 || dg.length > 15) ? 'Please enter a valid phone number.' :
+          !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email) ? 'Please enter a valid email address.' : !v.consent ? 'Please tick the box so our team can contact you.' : '';
+        if (err.textContent) return;
+        go.disabled = true; go.textContent = 'Sending…';
+        post(Object.assign({ action: 'request', date: selDate, time: selTime, sessionId: sessionId, page: location.href }, v)).then(function (d) {
+          if (d && d.ok) { card.remove(); var t = typingDots(), msg = d.message || 'Request sent.'; setTimeout(function () { typeOut(t, msg); remember('assistant', msg); }, reduceMotion ? 0 : 400); return; }
+          go.disabled = false; go.textContent = 'Request meeting'; renderRich(err, (d && (d.message || d.error)) || 'Sorry, that didn\'t go through. Please try again.');
+        }).catch(function () { go.disabled = false; go.textContent = 'Request meeting'; err.textContent = 'Sorry, that didn\'t go through. Please try again.'; });
+      });
+      grid.appendChild(el('p', 'mt-loading', 'Loading available days…'));
+      post({ action: 'slots' }).then(function (d) {
+        if (!d || !d.ok || !(d.days || []).length) { grid.innerHTML = ''; grid.appendChild(el('p', 'mt-loading', 'No times are available right now. Please contact us at ' + ((CONFIG.contact || {}).phone || '') + '.')); return; }
+        lunch = d.lunch || '';
+        d.days.forEach(function (x) { days[x.date] = x; if (months.indexOf(x.date.slice(0, 7)) < 0) months.push(x.date.slice(0, 7)); });
+        drawMonth();
+      }).catch(function () { grid.innerHTML = ''; grid.appendChild(el('p', 'mt-loading', 'Couldn\'t load the calendar. Please try again in a moment.')); });
+      log.scrollTop = log.scrollHeight; queueTheme();
+    }
+
     // ---------- quick options under the greeting ----------
     function hideQuickReplies() {
       var box = log.querySelector('.quick'); if (!box) return;
@@ -1164,16 +1349,7 @@
           if (o.show === 'contact') {
             say(o.label.replace(/^\S+\s/, ''), 'user'); remember('user', o.label);
             var t = typingDots(), text = contactText();
-            setTimeout(function () {
-              typeOut(t, text).then(function () {
-                remember('assistant', text);
-                var lf = CONFIG.leadForm || {};
-                if (lf.enabled && lf.webhookUrl && !leadSubmitted && !log.querySelector('.lead')) {
-                  leadState = 'shown'; store.set('sessionStorage', 'fs-chat-lead', 'shown');
-                  setTimeout(showLeadForm, reduceMotion ? 0 : 400);
-                }
-              });
-            }, reduceMotion ? 0 : 450);
+            setTimeout(function () { Promise.resolve(typeOut(t, text)).then(function () { showMeetingPill(); }); remember('assistant', text); }, reduceMotion ? 0 : 450);
             return;
           }
           if (o.message) { input.value = o.message; if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event('submit', { cancelable: true })); }
@@ -1193,7 +1369,9 @@
       say(text, 'user'); input.value = '';
       remember('user', text);
       noticeInterest(text);
-      ask({ message: text, wantVoice: false });
+      var wantsMeet = /\b(book|schedule|fix|arrange|set ?up)\b[^.?!]{0,30}\b(meeting|meet|call|appointment|consultation)\b/i.test(text);
+      var asking = ask({ message: text, wantVoice: false });
+      if (wantsMeet && asking && asking.then) asking.then(function () { setTimeout(openMeeting, reduceMotion ? 0 : 400); });
     });
 
     // ---------- open / close ----------
@@ -1241,14 +1419,26 @@
       var embed = embedUrl(introSrc);
       if (embed && !autoplay) embed = embed.replace(/autoplay=1/, 'autoplay=0').replace(/autoplay=true/, 'autoplay=false');
       if (embed) {
-        var f = document.createElement('iframe');
-        f.src = embed; f.title = CONFIG.botName + ' intro video';
-        f.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media'; f.allowFullscreen = true;
-        media.textContent = ''; media.appendChild(f);
-        // Google Drive's player has a "pop out" button in its top-right corner that a website can't remove: cover it.
-        if (/drive\.google\.com/.test(embed) && CONFIG.introVideo.hideDrivePopout !== false) {
-          var mask = document.createElement('div'); mask.className = 'drive-mask'; mask.setAttribute('aria-hidden', 'true'); media.appendChild(mask);
-        }
+        var loadPlayer = function () {
+          var f = document.createElement('iframe');
+          f.src = embed; f.title = CONFIG.botName + ' intro video';
+          f.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media'; f.allowFullscreen = true;
+          media.textContent = ''; media.appendChild(f);
+          // Google Drive's player has a "pop out" button in its top-right corner that a website can't remove: cover it.
+          if (/drive\.google\.com/.test(embed) && CONFIG.introVideo.hideDrivePopout !== false) {
+            var mask = document.createElement('div'); mask.className = 'drive-mask'; mask.setAttribute('aria-hidden', 'true'); media.appendChild(mask);
+          }
+        };
+        if (posterUrl) {
+          // Our own thumbnail first (players like Google Drive show their own preview instead); click it to load the player.
+          var cover = document.createElement('button');
+          cover.type = 'button'; cover.className = 'poster-cover'; cover.setAttribute('aria-label', 'Play the intro video');
+          cover.style.backgroundImage = 'url("' + posterUrl.replace(/"/g, '') + '")';
+          cover.innerHTML = '<span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></span>';
+          cover.addEventListener('click', loadPlayer);
+          media.appendChild(cover);
+          setTimeout(function () { try { cover.focus(); } catch (e) {} }, 60);
+        } else loadPlayer();
       } else {
         var v = document.createElement('video');
         v.controls = true; v.playsInline = true; v.autoplay = autoplay; v.preload = autoplay ? 'auto' : 'metadata';
@@ -1258,22 +1448,14 @@
         v.addEventListener('contextmenu', function (e) { e.preventDefault(); });
         if (posterUrl) v.poster = posterUrl;
         media.appendChild(v);
-        var tryPlay = function () {
-          if (!autoplay) return;
-          var p = v.play && v.play();
-          if (p && p.catch) p.catch(function () { v.muted = true; var p2 = v.play && v.play(); if (p2 && p2.catch) p2.catch(function () {}); });
-        };
         if (/\.m3u8(\?|$)/.test(introSrc) && !v.canPlayType('application/vnd.apple.mpegurl')) {
           loadHlsLibrary(function () {
-            if (window.Hls && window.Hls.isSupported()) {
-              hlsPlayer = new window.Hls();
-              hlsPlayer.on(window.Hls.Events.MANIFEST_PARSED, tryPlay);
-              hlsPlayer.loadSource(introSrc);
-              hlsPlayer.attachMedia(v);
-            } else { v.src = introSrc; tryPlay(); }
+            if (window.Hls && window.Hls.isSupported()) { hlsPlayer = new window.Hls(); hlsPlayer.loadSource(introSrc); hlsPlayer.attachMedia(v); }
+            else v.src = introSrc;
           });
-        } else { v.src = introSrc; tryPlay(); }
+        } else v.src = introSrc;
         v.addEventListener('ended', function () { closeIntro(); });
+        if (autoplay) { var p = v.play && v.play(); if (p && p.catch) p.catch(function () {}); }
       }
       q('.video-close').focus();
       setTimeout(queueTheme, 600);
@@ -1310,26 +1492,23 @@
       launchBtn.setAttribute('aria-expanded', show ? 'true' : 'false');
       if (show) {
         closePill();
-        setLook(panel, launcher.classList.contains('on-dark'));
         panel.hidden = false;
+        queueTheme();
         if (canAnimate()) {
           animating = true;
-          panel.classList.add('is-animating');
           var start = fromLauncher();
           var zoom = panel.animate([
-            { transform: start, opacity: .35 },
-            { transform: 'translate(0, 0) scale(1.015, 1.015)', opacity: 1, offset: .72 },
-            { transform: 'none', opacity: 1 }
-          ], { duration: 400, easing: 'cubic-bezier(.2, .8, .25, 1)' });
-          launcher.animate([{ transform: 'scale(1)' }, { transform: 'scale(.9)' }, { transform: 'scale(1)' }], { duration: 280, easing: 'ease-out' });
-          zoom.onfinish = zoom.oncancel = function () {
-            animating = false; panel.classList.remove('is-animating'); queueTheme();
-            try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
-          };
-        } else {
-          queueTheme();
-          try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
+            { transform: start, borderRadius: '999px', opacity: .35 },
+            { transform: 'translate(0, 0) scale(1.015, 1.015)', borderRadius: '28px', opacity: 1, offset: .72 },
+            { transform: 'none', borderRadius: '28px', opacity: 1 }
+          ], { duration: 520, easing: 'cubic-bezier(.2, .8, .25, 1)' });
+          Array.prototype.forEach.call(panel.children, function (c) {
+            c.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 220, easing: 'ease-out', fill: 'backwards' });
+          });
+          launcher.animate([{ transform: 'scale(1)' }, { transform: 'scale(.9)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' });
+          zoom.onfinish = zoom.oncancel = function () { animating = false; };
         }
+        input.focus();
         if (!greeted) {                                    // the first message is typed out too
           greeted = true; var dots = typingDots();
           setTimeout(function () { typeOut(dots, CONFIG.greeting).then(function () { showQuickReplies(); setTimeout(showMicTip, reduceMotion ? 0 : 700); }); }, reduceMotion ? 0 : 750);
@@ -1337,14 +1516,13 @@
       } else {
         if (recorder && recorder.state === 'recording') stopRecording();
         stopSpeaking(); closeIntro(true); hideMicTip(true);
-        var done = function () { panel.hidden = true; panel.classList.remove('is-animating'); animating = false; launchBtn.focus(); queueTheme(); };
+        var done = function () { panel.hidden = true; animating = false; launchBtn.focus(); queueTheme(); };
         if (canAnimate()) {
           animating = true;
-          panel.classList.add('is-animating');
           var shrink = panel.animate([
-            { transform: 'none', opacity: 1 },
-            { transform: fromLauncher(), opacity: 0 }
-          ], { duration: 260, easing: 'cubic-bezier(.5, 0, .75, .2)' });
+            { transform: 'none', borderRadius: '28px', opacity: 1 },
+            { transform: fromLauncher(), borderRadius: '999px', opacity: 0 }
+          ], { duration: 340, easing: 'cubic-bezier(.5, 0, .75, .2)' });
           shrink.onfinish = shrink.oncancel = done;
         } else done();
       }
