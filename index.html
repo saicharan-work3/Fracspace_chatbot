@@ -181,6 +181,8 @@
       { label: '📞 Contact a representative', show: 'contact' },
       { label: 'ℹ️ Know more about Fracspace', message: 'Tell me about Fracspace and how it works.' }
     ],
+    // "Schedule a meeting": a calendar, time slots (no lunch-break slots) and a request the representatives accept.
+    meeting: { enabled: true, webhookUrl: 'https://n8n.tooka.app/webhook/fracspace-meeting', pill: '📅 Schedule a meeting' },
     contact: {
       phone: '+91 9063448273',
       email: 'support@fracspace.com',
@@ -385,6 +387,42 @@
     font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
   .a2-soldtoggle::after { content: ' ▾'; }
   .a2-soldtoggle.open::after { content: ' ▴'; }
+  /* Meeting calendar */
+  .meet .mt-sub { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+  .mt-cal { border: 1px solid var(--edge); border-radius: 14px; padding: 10px; background: rgba(2, 18, 101, .03); }
+  .mt-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .mt-month { font-weight: 700; font-size: 14px; }
+  .mt-nav { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--edge); background: transparent; color: inherit; font-size: 18px; line-height: 1; cursor: pointer;
+    transition: background-color .2s ease, transform .2s ease; }
+  .mt-nav:not(:disabled):hover { background: var(--btn); color: var(--btn-ink); transform: scale(1.06); }
+  .mt-nav:disabled { opacity: .3; cursor: default; }
+  .mt-week, .mt-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
+  .mt-week span { font-size: 10.5px; font-weight: 700; color: var(--muted); padding: 2px 0; }
+  .mt-grid.mt-in { animation: mt-in .35s ease; }
+  @keyframes mt-in { from { opacity: 0; transform: translateY(6px); } }
+  .mt-day { aspect-ratio: 1; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; position: relative;
+    transition: background-color .2s ease, color .2s ease, transform .2s cubic-bezier(.3, 1.4, .5, 1); }
+  .mt-day:disabled { opacity: .28; cursor: default; }
+  .mt-day.open { font-weight: 700; background: rgba(2, 18, 101, .07); }
+  .on-dark .mt-day.open { background: rgba(255, 255, 255, .12); }
+  .mt-day.open:hover { transform: scale(1.1); background: rgba(2, 18, 101, .16); }
+  .mt-day.today::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; transform: translateX(-50%); }
+  .mt-day.on { background: var(--btn) !important; color: var(--btn-ink); transform: scale(1.05); box-shadow: 0 6px 14px rgba(2, 18, 101, .3); }
+  .mt-loading { grid-column: 1 / -1; margin: 10px 0; font-size: 13px; color: var(--muted); }
+  .mt-slots { margin-top: 10px; animation: mt-in .35s ease; }
+  .mt-slots[hidden] { display: none; }
+  .mt-dayname { margin: 0 0 4px; font-weight: 700; font-size: 14px; }
+  .mt-group { margin: 6px 0 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .03em; color: var(--muted); }
+  .mt-times { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .mt-time { padding: 8px 4px; border-radius: 10px; border: 1px solid var(--edge); background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    animation: quick-in .4s cubic-bezier(.3, 1.4, .5, 1) both; transition: transform .2s cubic-bezier(.3, 1.4, .5, 1), background-color .2s ease, color .2s ease, box-shadow .2s ease; }
+  .mt-time:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(2, 18, 101, .16); }
+  .mt-time.on { background: var(--btn); color: var(--btn-ink); border-color: transparent; }
+  .mt-note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+  .meet .mt-form { display: grid; gap: 8px; margin-top: 10px; animation: mt-in .35s ease; }
+  .meet .mt-form[hidden] { display: none; }
+  .meet .mt-picked { margin: 0; font-weight: 700; font-size: 13.5px; }
+  .meet-pill { margin-top: -2px; }
   .quick { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 2px 0 4px; }
   .quick button { font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; padding: 9px 15px; border-radius: 999px; text-align: left;
     color: var(--ink); background: var(--bot-bg, rgba(255, 255, 255, .94)); border: 1px solid var(--edge); box-shadow: 0 4px 14px rgba(2, 18, 101, .1);
@@ -1188,6 +1226,101 @@
       log.scrollTop = log.scrollHeight; queueTheme();
     }
 
+    // ---------- schedule a meeting ----------
+    function showMeetingPill() {
+      var mt = CONFIG.meeting || {}; if (!mt.enabled || !mt.webhookUrl) return;
+      var box = el('div', 'quick meet-pill'), b = el('button', '', mt.pill || '📅 Schedule a meeting'); b.type = 'button';
+      b.addEventListener('click', function () { if (busy) return; box.remove(); say((mt.pill || 'Schedule a meeting').replace(/^\S+\s/, ''), 'user'); openMeeting(); });
+      box.appendChild(b); log.appendChild(box); log.scrollTop = log.scrollHeight;
+    }
+    function openMeeting() {
+      var mt = CONFIG.meeting || {};
+      var old = log.querySelector('.meet'); if (old) old.remove();
+      var card = bubble('bot'); card.classList.add('lead', 'meet');
+      card.innerHTML = '<strong>Schedule a meeting 📅</strong><p class="mt-sub">Pick a day, then a time that suits you (India time).</p>' +
+        '<div class="mt-cal" aria-live="polite"><div class="mt-head"><button type="button" class="mt-nav prev" aria-label="Previous month">‹</button><span class="mt-month"></span><button type="button" class="mt-nav next" aria-label="Next month">›</button></div>' +
+        '<div class="mt-week"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div><div class="mt-grid" role="grid"></div></div>' +
+        '<div class="mt-slots" hidden></div>' +
+        '<form class="mt-form" novalidate hidden><p class="mt-picked"></p>' +
+        '<input type="text" name="name" autocomplete="name" placeholder="Your name" aria-label="Your name" maxlength="80">' +
+        '<input type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="Phone number" aria-label="Phone number" maxlength="25">' +
+        '<input type="email" name="email" autocomplete="email" placeholder="Email (for the Meet link)" aria-label="Email" maxlength="120">' +
+        '<input type="text" name="note" placeholder="What would you like to discuss? (optional)" aria-label="Note (optional)" maxlength="500">' +
+        '<label class="consent"><input type="checkbox" name="consent"> <span>I agree that Fracspace may contact me about this meeting.</span></label>' +
+        '<p class="err" role="alert"></p><div class="row"><button type="button" class="later">Cancel</button><button type="submit" class="go">Request meeting</button></div></form>';
+      var q2 = function (x) { return card.querySelector(x); };
+      var grid = q2('.mt-grid'), monthEl = q2('.mt-month'), slotsBox = q2('.mt-slots'), f = q2('.mt-form'), err = q2('.err'), go = q2('.go');
+      var days = {}, months = [], mi = 0, selDate = '', selTime = '', lunch = '';
+      var post = function (body) { return fetch(mt.webhookUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json().catch(function () { return {}; }); }); };
+      var today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+      function drawMonth() {
+        var ym = months[mi], y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1;
+        monthEl.textContent = new Date(Date.UTC(y, m, 1)).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+        q2('.prev').disabled = mi === 0; q2('.next').disabled = mi === months.length - 1;
+        grid.innerHTML = ''; grid.classList.remove('mt-in'); void grid.offsetWidth; grid.classList.add('mt-in');
+        var lead = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7, n = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+        for (var k = 0; k < lead; k++) grid.appendChild(el('span', 'mt-blank'));
+        for (var d = 1; d <= n; d++) {
+          var iso = ym + '-' + String(d).padStart(2, '0'), b = el('button', 'mt-day', String(d)); b.type = 'button';
+          if (iso === today) b.classList.add('today');
+          if (iso === selDate) b.classList.add('on');
+          if (!days[iso]) { b.disabled = true; } else {
+            b.classList.add('open'); b.setAttribute('aria-label', days[iso].label + ', ' + days[iso].slots.length + ' times free');
+            (function (iso, b) { b.addEventListener('click', function () { pickDay(iso); }); })(iso, b);
+          }
+          grid.appendChild(b);
+        }
+      }
+      function pickDay(iso) {
+        selDate = iso; selTime = ''; f.hidden = true; drawMonth();
+        var day = days[iso], morning = day.slots.filter(function (x) { return x.time < '12:30'; }), after = day.slots.filter(function (x) { return x.time >= '12:30'; });
+        slotsBox.innerHTML = ''; slotsBox.hidden = false;
+        slotsBox.appendChild(el('p', 'mt-dayname', day.label));
+        [['Morning', morning], ['Afternoon', after]].forEach(function (g) {
+          if (!g[1].length) return;
+          slotsBox.appendChild(el('p', 'mt-group', g[0]));
+          var row = el('div', 'mt-times');
+          g[1].forEach(function (x, i) {
+            var b = el('button', 'mt-time', x.label); b.type = 'button'; b.style.animationDelay = (i * 35) + 'ms';
+            b.addEventListener('click', function () {
+              selTime = x.time; Array.prototype.forEach.call(slotsBox.querySelectorAll('.mt-time'), function (y) { y.classList.toggle('on', y === b); });
+              q2('.mt-picked').textContent = '🗓️ ' + day.label + ' at ' + x.label + ' (IST)'; f.hidden = false; err.textContent = '';
+              log.scrollTop = log.scrollHeight; setTimeout(function () { try { f.elements['name'].focus(); } catch (e) {} }, 60);
+            });
+            row.appendChild(b);
+          });
+          slotsBox.appendChild(row);
+        });
+        if (lunch) slotsBox.appendChild(el('p', 'mt-note', '🍽️ Lunch break ' + lunch + ': no meetings'));
+        log.scrollTop = log.scrollHeight;
+      }
+      q2('.prev').addEventListener('click', function () { if (mi > 0) { mi--; drawMonth(); } });
+      q2('.next').addEventListener('click', function () { if (mi < months.length - 1) { mi++; drawMonth(); } });
+      q2('.later').addEventListener('click', function () { card.remove(); input.focus(); });
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var el2 = f.elements, v = { name: el2['name'].value.trim(), phone: el2['phone'].value.trim(), email: el2['email'].value.trim(), note: el2['note'].value.trim(), consent: el2['consent'].checked };
+        var dg = v.phone.replace(/[^\d]/g, '');
+        err.textContent = !selTime ? 'Please choose a time.' : v.name.length < 2 ? 'Please enter your name.' : (dg.length < 10 || dg.length > 15) ? 'Please enter a valid phone number.' :
+          !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email) ? 'Please enter a valid email address.' : !v.consent ? 'Please tick the box so our team can contact you.' : '';
+        if (err.textContent) return;
+        go.disabled = true; go.textContent = 'Sending…';
+        post(Object.assign({ action: 'request', date: selDate, time: selTime, sessionId: sessionId, page: location.href }, v)).then(function (d) {
+          if (d && d.ok) { card.remove(); var t = typingDots(), msg = d.message || 'Request sent.'; setTimeout(function () { typeOut(t, msg); remember('assistant', msg); }, reduceMotion ? 0 : 400); return; }
+          go.disabled = false; go.textContent = 'Request meeting'; renderRich(err, (d && (d.message || d.error)) || 'Sorry, that didn\'t go through. Please try again.');
+        }).catch(function () { go.disabled = false; go.textContent = 'Request meeting'; err.textContent = 'Sorry, that didn\'t go through. Please try again.'; });
+      });
+      grid.appendChild(el('p', 'mt-loading', 'Loading available days…'));
+      post({ action: 'slots' }).then(function (d) {
+        if (!d || !d.ok || !(d.days || []).length) { grid.innerHTML = ''; grid.appendChild(el('p', 'mt-loading', 'No times are available right now. Please contact us at ' + ((CONFIG.contact || {}).phone || '') + '.')); return; }
+        lunch = d.lunch || '';
+        d.days.forEach(function (x) { days[x.date] = x; if (months.indexOf(x.date.slice(0, 7)) < 0) months.push(x.date.slice(0, 7)); });
+        drawMonth();
+      }).catch(function () { grid.innerHTML = ''; grid.appendChild(el('p', 'mt-loading', 'Couldn\'t load the calendar. Please try again in a moment.')); });
+      log.scrollTop = log.scrollHeight; queueTheme();
+    }
+
     // ---------- quick options under the greeting ----------
     function hideQuickReplies() {
       var box = log.querySelector('.quick'); if (!box) return;
@@ -1216,7 +1349,7 @@
           if (o.show === 'contact') {
             say(o.label.replace(/^\S+\s/, ''), 'user'); remember('user', o.label);
             var t = typingDots(), text = contactText();
-            setTimeout(function () { typeOut(t, text); remember('assistant', text); }, reduceMotion ? 0 : 450);
+            setTimeout(function () { Promise.resolve(typeOut(t, text)).then(function () { showMeetingPill(); }); remember('assistant', text); }, reduceMotion ? 0 : 450);
             return;
           }
           if (o.message) { input.value = o.message; if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event('submit', { cancelable: true })); }
@@ -1236,7 +1369,9 @@
       say(text, 'user'); input.value = '';
       remember('user', text);
       noticeInterest(text);
-      ask({ message: text, wantVoice: false });
+      var wantsMeet = /\b(book|schedule|fix|arrange|set ?up)\b[^.?!]{0,30}\b(meeting|meet|call|appointment|consultation)\b/i.test(text);
+      var asking = ask({ message: text, wantVoice: false });
+      if (wantsMeet && asking && asking.then) asking.then(function () { setTimeout(openMeeting, reduceMotion ? 0 : 400); });
     });
 
     // ---------- open / close ----------
